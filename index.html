@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+showIntro(); // 접속할 때마다 오프닝 재생 (건너뛰기 가능)<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8"/>
@@ -985,7 +985,7 @@ const localApi={
     return {ok:true,rank:this.board().findIndex(x=>x.playerId===d.playerId)+1,improved}}
 };
 
-if(store.get('dallyeo-intro-v2','')==='1'){introT=INTRO_RUN;showReady()}else showIntro();
+showIntro(); // 접속할 때마다 오프닝 재생 (건너뛰기 가능)
 hud();requestAnimationFrame(loop);
 })();
 </script>
