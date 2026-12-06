@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <meta name="theme-color" content="#20283f"/>
-<title>달려갈개 · v2.5</title>
+<title>달려갈개 · 미리 즐기는 마이펫랜드</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1c253b;font-family:system-ui,'Apple SD Gothic Neo',sans-serif;color:white;touch-action:none}
@@ -35,13 +35,19 @@ button.small{font-size:12px;padding:7px 10px}
 #throwHammer:disabled{background:#b4b6bd;color:#5e6069;opacity:.65}
 #throwHammer:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #49334b}
 #throwHammer span{display:block;font-size:11px;line-height:12px}
-/* 코스튬 */
-.costumes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0 4px}
-.costumes button{margin:0;padding:6px 7px;font:800 11px system-ui;border-radius:12px;box-shadow:2px 2px 0 #22283b;background:#fff;min-width:52px}
-.costumes button .ic{display:block;font-size:20px;line-height:24px}
-.costumes button.on{background:#ffda4b}
-.costumes button.locked{background:#d9d5cc;color:#7a7670}
 .sub{font-size:11px;color:#6b6457;font-weight:700}
+/* 오프닝·타이틀 화면 */
+#ui.home #top,#ui.home #hint{display:none}
+#skip{position:absolute;right:10px;top:12px;pointer-events:auto;margin:0;padding:6px 12px;font:800 12px system-ui;background:#ffffffe6;border-radius:99px;box-shadow:2px 2px 0 #22283b;z-index:5}
+#overlay.home{background:none;align-items:flex-start;padding-top:min(13%,70px)}
+#overlay.home #panel{background:none;border:none;box-shadow:none;padding:0;overflow:visible;color:#20283f}
+.subtitle{display:inline-block;background:#fff;color:#e2574c;border:3px solid #22283b;border-radius:99px;padding:4px 14px;font-weight:900;font-size:14px;letter-spacing:-.3px;box-shadow:3px 3px 0 #22283b;animation:fadeDown .6s both}
+#panel h1.logo{font-size:clamp(56px,17vw,78px);margin:8px 0 6px;animation:titlePop .9s .15s both}
+.desc{font-size:11.5px;line-height:1.6;background:#ffffffdd;color:#2a3146;border-radius:12px;padding:7px 10px;margin:4px auto 8px;max-width:300px;font-weight:700;animation:fadeUp .5s .55s both}
+.homebtns{animation:fadeUp .5s .75s both}
+@keyframes titlePop{0%{opacity:0;transform:translateY(-70px) scale(.5)}60%{opacity:1;transform:translateY(8px) scale(1.08)}80%{transform:translateY(-3px) scale(.97)}100%{transform:none}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 /* 랭킹 */
 .rankbox{background:#fff;border:3px solid #22283b;border-radius:16px;padding:10px;margin:10px 0;text-align:left}
 .rankbox .rk-title{font-weight:900;font-size:14px;margin-bottom:6px;text-align:center}
@@ -53,12 +59,17 @@ button.small{font-size:12px;padding:7px 10px}
 .msg{font-size:12px;font-weight:800;margin-top:6px;min-height:16px;text-align:center}
 .msg.err{color:#d0423a}
 .msg.ok{color:#23885a}
-.ranklist{list-style:none;margin:6px 0;padding:0;text-align:left;font-size:14px}
-.ranklist li{display:flex;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px dashed #d9cdb5}
+.ranklist{list-style:none;margin:4px 0;padding:0;text-align:left;font-size:13.5px}
+.ranklist.scroll{max-height:250px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ranklist li,.rankhead{display:flex;gap:6px;align-items:center;padding:6px 6px;border-bottom:1px dashed #d9cdb5}
+.rankhead{font-size:10.5px;color:#8a826f;font-weight:800;border-bottom:2px solid #e7dcc4;padding-top:2px}
 .ranklist li.me{background:#fff0a8;border-radius:8px}
-.ranklist .r{width:30px;font-weight:900;text-align:center}
-.ranklist .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.ranklist .s{font-weight:900;color:#e65b41}
+.ranklist li.empty{justify-content:center;color:#6b6457;font-size:12px}
+.ranklist .r,.rankhead .r{width:30px;font-weight:900;text-align:center;flex:none}
+.ranklist .n,.rankhead .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.ranklist .t,.rankhead .t{width:44px;flex:none;text-align:center;font:700 12px ui-monospace,monospace;color:#6b6457}
+.ranklist .s,.rankhead .s{width:62px;flex:none;text-align:right;font-weight:900}
+.ranklist .s{color:#e65b41}
 .notice{font-size:10.5px;color:#8a6d3b;background:#fff7d6;border-radius:8px;padding:6px;margin:6px 0}
 </style>
 </head>
@@ -70,6 +81,7 @@ button.small{font-size:12px;padding:7px 10px}
     <button id="mute" aria-label="소리 켜기 끄기">♫ ON</button>
     <div id="hint">화면 터치: 점프(2단) · 🌼 버튼/F키: 던지기</div>
     <button id="throwHammer" type="button" aria-label="헬로 데이지 던지기" disabled></button>
+    <button id="skip" type="button" class="hidden">건너뛰기 ▶▶</button>
     <div id="overlay"><div id="panel"></div></div>
   </div>
 </div></main>
@@ -84,16 +96,10 @@ const CONFIG={
   // 구글 Apps Script 웹앱 주소. 비워두면 랭킹이 이 기기에만 저장돼요(테스트용).
   RANKING_URL:'https://script.google.com/macros/s/AKfycbzzYADQJH4ccbvtGRtGZfRIDsQI736sLorSvIlysiTv1_PMPpAgB0g7gDwgk_zLh1E/exec',
   EVENT_NAME:'MY PET FAIR',
+  SUBTITLE:'미리 즐기는 마이펫랜드',
+  RANK_SIZE:30,
   // 개인정보 보유 기간 안내 문구
   RETENTION:'이벤트 종료 후 경품 지급 완료 시 즉시 파기 (최대 30일)',
-  // 코스튬 해금 점수 (최고 기록 기준)
-  COSTUMES:[
-    {id:'none',  name:'기본',     icon:'🐶', need:0},
-    {id:'ribbon',name:'리본',     icon:'🎀', need:3000},
-    {id:'scarf', name:'스카프',   icon:'🧣', need:8000},
-    {id:'party', name:'고깔모자', icon:'🥳', need:15000},
-    {id:'crown', name:'왕관',     icon:'👑', need:30000},
-  ],
 };
 
 (()=>{
@@ -128,8 +134,43 @@ const SPR_META={
   hurt:{cx:112,by:266,neck:[95,178],nc:[113,178],head:[98,68]},
 };
 const sprites={};
+/* 그림 보정 (원본 파일은 그대로 두고 불러올 때 고침)
+   - 달리기·점프: 머리 뒤에 남은 크림색 덩어리(배경 지우기 잔여물) 제거
+   - 무당벌레: 위가 잘린 등껍질·더듬이를 이어 그림(위 20px 여백 추가) */
+const HALO_MAXY={run1:150,run2:137,run3:143,jump1:128};
+function toCanvas(im,h){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=h||im.naturalHeight;return cv}
+function asSprite(cv){cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;cv.complete=true;return cv}
+function cleanHalo(im,maxY,R=5){
+  const cv=toCanvas(im),x2=cv.getContext('2d');x2.drawImage(im,0,0);
+  const W2=cv.width,H2=cv.height,img=x2.getImageData(0,0,W2,H2),d=img.data,N=W2*H2;
+  const A=p=>d[p*4+3],L=p=>.299*d[p*4]+.587*d[p*4+1]+.114*d[p*4+2];
+  const bar=new Uint8Array(N),reg=new Uint8Array(N),seen=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;
+  for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const p=y*W2+x;if(A(p)>=120&&L(p)<110)
+    for(let yy=Math.max(0,y-R);yy<=Math.min(H2-1,y+R);yy++)for(let xx=Math.max(0,x-R);xx<=Math.min(W2-1,x+R);xx++)if((xx-x)**2+(yy-y)**2<=R*R)bar[yy*W2+xx]=1}
+  for(let p=0;p<N;p++)if(A(p)<30){seen[p]=1;q[qt++]=p}
+  const nb=[1,-1,W2,-W2];
+  while(qh<qt){const p=q[qh++],x=p%W2;for(let k=0;k<4;k++){if((k===0&&x===W2-1)||(k===1&&x===0))continue;const n=p+nb[k];
+    if(n<0||n>=N||seen[n]||((n/W2)|0)>maxY)continue;if(A(n)>=30&&L(n)>185&&!bar[n]){seen[n]=1;reg[n]=1;q[qt++]=n}}}
+  for(let it=0;it<=R;it++){const add=[];for(let p=0;p<N;p++){if(reg[p]||A(p)<30||L(p)<=185||((p/W2)|0)>maxY)continue;const x=p%W2;
+    if((x<W2-1&&reg[p+1])||(x>0&&reg[p-1])||(p+W2<N&&reg[p+W2])||(p-W2>=0&&reg[p-W2]))add.push(p)}add.forEach(p=>reg[p]=1)}
+  for(let p=0;p<N;p++)if(reg[p])d[p*4+3]=0;
+  x2.putImageData(img,0,0);return asSprite(cv);
+}
+function fixLadybug(im){
+  const P=20,cut=12+P,cv=toCanvas(im,im.naturalHeight+P),x2=cv.getContext('2d'),ink='rgb(25,20,22)';
+  x2.save();x2.beginPath();x2.rect(0,0,cv.width,cut+5);x2.clip();
+  x2.beginPath();x2.arc(93.6,55+P,60.4,0,Math.PI*2);x2.fillStyle='rgb(242,41,32)';x2.fill();x2.strokeStyle=ink;x2.lineWidth=3.2;x2.stroke();x2.restore();
+  const skip=15;x2.drawImage(im,0,skip,im.naturalWidth,im.naturalHeight-skip,0,P+skip,im.naturalWidth,im.naturalHeight-skip);
+  x2.strokeStyle=ink;x2.lineWidth=4.5;x2.lineCap='round';x2.fillStyle=ink;
+  const seg=(a,b,c,e)=>{x2.beginPath();x2.moveTo(a,b);x2.lineTo(c,e);x2.stroke()};
+  seg(39,P+18,34,cut+1);seg(70,P+18,77,cut+1);
+  for(const [x0,dx,len] of [[34,-.8,12],[77,1.1,11]]){const n=Math.hypot(dx,1),x1=x0+dx/n*len,y1=cut+1-len/n;seg(x0,cut+1,x1,y1);x2.beginPath();x2.arc(x1,y1,4,0,Math.PI*2);x2.fill()}
+  return asSprite(cv);
+}
 for(const n of ['run1','run2','run3','jump1','hurt','caterpillar','ladybug','bee','hornet','chest','grass','wood','stone']){
-  const im=new Image();im.src=n+'.png';sprites[n]=im;
+  const im=new Image();sprites[n]=im;
+  im.onload=()=>{try{if(HALO_MAXY[n])sprites[n]=cleanHalo(im,HALO_MAXY[n]);else if(n==='ladybug')sprites[n]=fixLadybug(im)}catch(e){/* 보정 실패 시 원본 사용 */}};
+  im.src=n+'.png';
 }
 const ready=n=>{const im=sprites[n];return im&&im.complete&&im.naturalWidth};
 function drawSprite(n,x,y,w,h){if(ready(n)){g.drawImage(sprites[n],x,y,w,h);return true}return false}
@@ -139,7 +180,6 @@ let state='ready',score=0,best=+store.get('mypetrun-best',0)||0,prevBest=0,hp=3,
 let entities=[],fx=[],ambient=[],inv=0,combo=0,comboTimer=0,muted=store.get('dallyeo-muted','0')==='1';
 let last=0,anim=0,shake=0,boost=0,toast='',toastTimer=0,magnet=0,slow=0,hammer=0,hammerCooldown=0;
 let jumpBuffer=0,lastPowerAt=-99,lastChestAt=-99,nextMilestone=100,seasonIdx=0,recordCheered=false,overAt=0;
-let costume=store.get('dallyeo-costume','none');
 let lastRun=null;
 const SEASONS=[
   {id:'spring',name:'🌸 봄 숲',  leaf:['4ebf87','6ed399'],hill:'a9e3bb',grass:'#73c58c',edge:'#68af76',amb:'#ffc4d8'},
@@ -209,7 +249,7 @@ function start(){
   jumpBuffer=0;lastPowerAt=-99;lastChestAt=-99;nextMilestone=100;seasonIdx=0;season=SEASONS[0];
   prevBest=best;recordCheered=false;
   Object.assign(hero,{y:FLOOR-82,vy:0,jumps:0,grounded:true});
-  $('overlay').classList.add('hidden');
+  $('overlay').classList.add('hidden');$('overlay').classList.remove('home');$('ui').classList.remove('home');
   hud();playBgm(true);beep(580);
 }
 function pauseGame(){
@@ -247,7 +287,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){if(state==='play')pauseGame();else if(state==='pause')resumeGame();return}
   if(['Space','ArrowUp','KeyW'].includes(e.code)){
     e.preventDefault();if(e.repeat)return;
-    if(state==='play')jump();else if(state==='pause')resumeGame();else if(state==='ready'||state==='over')start();
+    if(state==='play')jump();else if(state==='pause')resumeGame();else if(state==='intro')skipIntro();else if(state==='ready'||state==='over')start();
   }
 });
 $('mute').onclick=()=>{
@@ -490,12 +530,10 @@ function heroPose(){
 function dog(){
   const pose=heroPose();
   if(boost>0)drawCape(pose);
-  if(costume==='scarf')drawScarfTail(pose);
   const blink=inv>0&&boost<=0&&Math.floor(anim/5)%2===0;
   if(blink)g.globalAlpha=.55;
   if(pose.fallback)drawFallbackDog();else g.drawImage(sprites[pose.name],pose.dx,pose.dy,pose.w,pose.h);
   g.globalAlpha=1;
-  drawCostume(pose);
   if(boost>0){drawCapeCollar(pose);drawBoostEffects()}
 }
 // 망토: 등쪽 목에서 시작해 어깨를 감싸고 뒤로 휘날림 (강아지 뒤에 그림)
@@ -521,31 +559,6 @@ function drawCapeCollar(p){
   g.strokeStyle='#c0303c';g.lineWidth=4.5;g.lineCap='round';g.stroke();
   g.beginPath();g.arc(cx+1,cy+2,3.2,0,Math.PI*2);g.fillStyle='#ffd75b';g.fill();g.strokeStyle='#7b4934';g.lineWidth=1.5;g.stroke();
   g.restore();
-}
-function drawScarfTail(p){
-  const [nx,ny]=p.neck,f=Math.sin(anim*.25)*3;
-  shape([[nx,ny+1],[nx-18,ny+3+f],[nx-22,ny+9+f],[nx-2,ny+7]],'#3d8bfd','#1f4f9c',1.8);
-}
-function drawCostume(p){
-  const [hx,hy]=p.head,[nx,ny]=p.neck,[cx,cy]=p.nc;
-  if(costume==='scarf'){
-    g.save();g.beginPath();g.moveTo(nx-3,ny+1);g.quadraticCurveTo((nx+cx)/2,ny+6,cx+4,cy+1);
-    g.strokeStyle='#1f4f9c';g.lineWidth=7;g.lineCap='round';g.stroke();g.strokeStyle='#3d8bfd';g.lineWidth=4.5;g.stroke();g.restore();
-  }else if(costume==='ribbon'){
-    const x=hx-10,y=hy+2;
-    shape([[x,y],[x-9,y-6],[x-9,y+6]],'#ff6fa5','#b03668',1.6);
-    shape([[x,y],[x+9,y-6],[x+9,y+6]],'#ff6fa5','#b03668',1.6);
-    oval(x,y,3,3,'#ffd1e3','#b03668',1.4);
-  }else if(costume==='party'){
-    const by=hy+3;
-    shape([[hx-10,by],[hx+10,by],[hx+1,by-24]],'#8b5cf6','#4c2a99',1.8);
-    path([[hx-6,by-6],[hx+7,by-9]],'#ffd93d',2.2);path([[hx-3,by-14],[hx+5,by-16]],'#ffd93d',2.2);
-    oval(hx+1,by-25,3.5,3.5,'#ff6b6b','#4c2a99',1.4);
-  }else if(costume==='crown'){
-    const by=hy+3;
-    shape([[hx-12,by],[hx+12,by],[hx+13,by-13],[hx+6,by-6],[hx,by-16],[hx-6,by-6],[hx-13,by-13]],'#ffd23f','#a9741a',1.8);
-    oval(hx,by-4,2.4,2.4,'#ff4d6d',null);oval(hx-7,by-3,1.8,1.8,'#4d96ff',null);oval(hx+7,by-3,1.8,1.8,'#4d96ff',null);
-  }
 }
 function drawFallbackDog(){ // 이미지 로딩 실패 시 대체 그림
   g.save();const airborne=!hero.grounded,bob=airborne?0:Math.sin(anim*.33)*1.4;
@@ -582,7 +595,12 @@ function treat(e){
 }
 function bug(e){
   if(e.kind==='magpie'){magpie(e);return}
-  drawSprite(e.kind||'caterpillar',e.x-8,e.y-13,e.w+16,e.h+18)||oval(e.x+22,e.y+16,20,13,'#d86d8c','#594351',2.5);
+  drawBugSprite(e.kind||'caterpillar',e.x-8,e.y-13,e.w+16,e.h+18)||oval(e.x+22,e.y+16,20,13,'#d86d8c','#594351',2.5);
+}
+// 무당벌레는 위쪽에 20px 여백이 추가된 그림이라 그만큼 위로 늘려서 그림(몸 크기·위치는 동일)
+function drawBugSprite(kind,x,y,w,h){
+  if(kind==='ladybug'&&ready('ladybug')){const im=sprites.ladybug,extra=h*(im.naturalHeight-137)/137;g.drawImage(im,x,y-extra,w,h+extra);return true}
+  return drawSprite(kind,x,y,w,h);
 }
 function magpie(e){
   g.save();g.translate(e.x+e.w,e.y+Math.sin(anim*.2)*2);g.scale(-1,1);
@@ -652,7 +670,7 @@ function render(){
     g.globalAlpha=clamp(p.life/24,0,1);
     if(p.kind==='flyingBug'){
       g.save();g.translate(p.x+p.w/2,p.y+p.h/2);g.rotate(p.spin);
-      if(p.bugKind==='magpie')magpie({x:-p.w/2,y:-p.h/2,w:p.w,h:p.h});else drawSprite(p.bugKind,-p.w/2-5,-p.h/2-7,p.w+10,p.h+14);
+      if(p.bugKind==='magpie')magpie({x:-p.w/2,y:-p.h/2,w:p.w,h:p.h});else drawBugSprite(p.bugKind,-p.w/2-5,-p.h/2-7,p.w+10,p.h+14);
       g.restore();continue;
     }
     if(p.conf){g.save();g.translate(p.x,p.y);g.rotate(p.rot);fill(p.color);g.fillRect(-4,-2,8,4);g.restore();continue}
@@ -670,79 +688,177 @@ function render(){
 }
 function loop(ts){
   const dt=last?Math.min((ts-last)/16.667,2):1;last=ts;
-  if(state!=='pause')update(dt);
-  render();requestAnimationFrame(loop);
+  if(state==='intro'||state==='ready'){
+    anim+=dt;introT+=dt/60;updateIntro(dt);
+    if(state==='intro'&&introT>=INTRO_TITLE)showReady();
+    renderIntro();
+  }else{
+    if(state!=='pause')update(dt);
+    render();
+  }
+  requestAnimationFrame(loop);
 }
+
+/* =========================================================
+   오프닝: 공원 저 멀리서 강아지가 S자 길을 따라 화면 앞까지 달려옴
+   ========================================================= */
+const INTRO_RUN=5.0,INTRO_TITLE=5.4;
+let introT=0,introFx=[],introArrived=false;
+const PATH=[[238,292],[24,372],[376,450],[126,606]];
+function bez(u){const [a,b,c,d]=PATH,m=1-u,f=i=>m*m*m*a[i]+3*m*m*u*b[i]+3*m*u*u*c[i]+u*u*u*d[i];return [f(0),f(1)]}
+function bezDx(u){const [a,b,c,d]=PATH,m=1-u;return 3*m*m*(b[0]-a[0])+6*m*u*(c[0]-b[0])+3*u*u*(d[0]-c[0])}
+const depth=u=>.16+.98*Math.pow(u,1.4);              // 멀리 작게 → 가까이 크게
+const progressU=p=>1-Math.pow(1-p,1.7);              // 끝에서 천천히 멈춤
+const HOP1=[.33,.45],HOP2=[.60,.80];                 // 애벌레 넘기 / 까치 피하기(2단 점프)
+const CATER_U=progressU((HOP1[0]+HOP1[1])/2);
+const TREES=[[18,296,.9],[82,290,.7],[300,298,.8],[350,318,1],[8,338,1.1],[342,372,1],[-18,430,1.2],[352,470,1],[364,590,1.2],[-30,612,1.1]];
+const FLOWERS=Array.from({length:46},(_,i)=>{const r=(i*9301+49297)%233280/233280,r2=(i*4253+1237)%1000/1000;return [r*W,300+Math.pow(r2,1.6)*330,['#fff','#ffd6e5','#fff3a0','#ffc1c1'][i%4]]});
+
+function introDog(){
+  const p=clamp(introT/INTRO_RUN,0,1),u=progressU(p),k=depth(u),[x,y]=bez(u);
+  let h=0,air=false;
+  if(p>HOP1[0]&&p<HOP1[1]){const q=(p-HOP1[0])/(HOP1[1]-HOP1[0]);h=Math.sin(Math.PI*q)*62*k;air=true}
+  if(p>HOP2[0]&&p<HOP2[1]){const q=(p-HOP2[0])/(HOP2[1]-HOP2[0]);
+    h=(q<.45?Math.sin(Math.PI*q/.9)*70:70+Math.sin(Math.PI*(q-.45)/1.1)*60)*k*(q>.8?(1-q)/.2*.9+.1:1);air=true}
+  if(p>=1){const ph=((introT-INTRO_RUN)*60)%70;if(ph<22){h=Math.sin(Math.PI*ph/22)*16;air=true}}
+  return {p,u,k,x,y,h,air,flip:p<1&&bezDx(u)<0};
+}
+function updateIntro(dt){
+  const d=introDog();
+  if(d.p>=1&&!introArrived){introArrived=true;
+    for(let i=0;i<26;i++)introFx.push({x:d.x+rand(-40,40),y:d.y-rand(20,120),vx:rand(-2,2),vy:rand(-3,0),life:rand(30,55),c:['#fff6a0','#ffffff','#ffd1e3'][i%3]});}
+  for(const f of introFx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=.06*dt;f.life-=dt}
+  introFx=introFx.filter(f=>f.life>0);
+}
+function drawTree(x,y,s){
+  box(x-6*s,y-60*s,12*s,62*s,'#a77b5e',4*s);
+  ellipse(x,y-72*s,34*s,30*s,'#4ebf87');ellipse(x-17*s,y-86*s,24*s,23*s,'#6ed399');ellipse(x+16*s,y-88*s,25*s,25*s,'#58c78f');
+}
+function drawDogSprite(x,y,k,flip,air){
+  const name=air?'jump1':['run1','run2','run3'][Math.floor(anim/6)%3];
+  if(!ready(name))return;
+  const m=SPR_META[name],s=SPR_SCALE*1.12*k,im=sprites[name];
+  g.save();g.translate(x,y);if(flip)g.scale(-1,1);
+  g.drawImage(im,-m.cx*s,-m.by*s,im.naturalWidth*s,im.naturalHeight*s);g.restore();
+}
+function introBug(kind,x,y,s,flip){
+  if(kind==='magpie'){g.save();g.translate(x,y);g.scale(s,s);magpie({x:-22,y:-17,w:44,h:34});g.restore();return}
+  const w=(kind==='caterpillar'?52:44)+16,h=54;
+  g.save();g.translate(x,y);if(flip)g.scale(-1,1);drawBugSprite(kind,-w*s/2,-h*s/2,w*s,h*s);g.restore();
+}
+function renderIntro(){
+  g.setTransform(pixelK,0,0,pixelK,0,0);g.imageSmoothingQuality='high';
+  const t=introT;
+  // 하늘·해·구름
+  const sky=g.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#7fd3f7');sky.addColorStop(1,'#fdf1c6');
+  g.fillStyle=sky;g.fillRect(0,0,W,H);
+  ellipse(292,92,38,38,'#ffe89a');ellipse(292,92,52,52,'#ffe89a44');
+  for(let i=0;i<4;i++){const x=((i*120+t*8)%520)-80,y=70+i%2*55;ellipse(x+25,y,31,14,'#ffffffcc');ellipse(x+49,y-9,26,19,'#ffffffcc');ellipse(x+73,y,32,15,'#ffffffcc')}
+  // 먼 언덕·잔디
+  for(let i=0;i<5;i++)ellipse(i*95-20,304,90,34,'#a8e0b0');
+  const lawn=g.createLinearGradient(0,292,0,H);lawn.addColorStop(0,'#9fdc92');lawn.addColorStop(1,'#5fbf6f');
+  g.fillStyle=lawn;g.fillRect(0,292,W,H-292);
+  for(const [x,y,c] of FLOWERS){const s=.4+(y-300)/330*1.4;ellipse(x,y,2.2*s,2.2*s,c)}
+  // S자 산책길
+  for(let pass=0;pass<2;pass++)for(let u=0;u<=1.0001;u+=.004){const [x,y]=bez(u),w=(7+150*Math.pow(u,1.35))*(pass?1:1.12);ellipse(x,y,w/2,w*.22,pass?'#f3e0b2':'#d9bf8c')}
+  // 나무(멀리 있는 것부터)
+  const d=introDog();
+  const items=[];
+  for(const [x,y,s0] of TREES)items.push({y,draw:()=>drawTree(x,y,s0*clamp((y-262)/260,.16,1.4))});
+  // 길 위 애벌레
+  const [cx,cy]=bez(CATER_U),ck=depth(CATER_U);
+  items.push({y:cy,draw:()=>introBug('caterpillar',cx,cy-16*ck,ck*.9,true)});
+  // 풀밭 무당벌레(천천히 기어감)
+  const lx=300-((t*10)%80);items.push({y:548,draw:()=>introBug('ladybug',lx,530,.95,true)});
+  // 강아지
+  items.push({y:d.y+.5,draw:()=>{
+    const sh=clamp(1-d.h/(90*d.k+1),.35,1);g.globalAlpha=.25;ellipse(d.x,d.y,26*d.k*sh,6*d.k*sh,'#3c5a33');g.globalAlpha=1;
+    drawDogSprite(d.x,d.y-d.h,d.k,d.flip,d.air);}});
+  items.sort((a,b)=>a.y-b.y).forEach(it=>it.draw());
+  // 날아다니는 벌·말벌(위쪽 레이어)
+  introBug('bee',272+Math.cos(t*2.2)*26,352+Math.sin(t*3.1)*12,.42,Math.cos(t*2.2)>0);
+  introBug('bee',62+Math.cos(t*1.7+1)*30,468+Math.sin(t*2.6)*16,.7,Math.cos(t*1.7+1)<0);
+  introBug('hornet',160+Math.sin(t*1.3)*40,318+Math.cos(t*2)*8,.3,Math.cos(t*1.3)>0);
+  // 하늘의 까치(배경) + 강아지 쪽으로 낮게 스치는 까치(2단 점프 장면)
+  introBug('magpie',((t*42)%(W+160))-80,150+Math.sin(t*2)*10,.8);
+  const mp=(d.p-HOP2[0]+.08)/(HOP2[1]-HOP2[0]+.12);
+  if(mp>0&&mp<1){const mx=W+60-(W+180)*mp,my=bez(progressU(clamp(d.p,0,1)))[1]-34*d.k;introBug('magpie',mx,my,d.k*1.05);
+    if(mp>.15&&mp<.5){g.save();g.font='900 '+Math.round(22*d.k+10)+'px system-ui';g.fillStyle='#ff4d4d';g.strokeStyle='#fff';g.lineWidth=3;g.textAlign='center';g.strokeText('!',mx,my-30*d.k);g.fillText('!',mx,my-30*d.k);g.restore()}}
+  for(const f of introFx){g.globalAlpha=clamp(f.life/20,0,1);g.save();g.translate(f.x,f.y);g.rotate(f.life*.1);fill(f.c);g.fillRect(-3,-3,6,6);g.restore()}
+  g.globalAlpha=1;
+  // 제목 뒤 가독성용 위쪽 그라데이션
+  if(state==='ready'){const sh=g.createLinearGradient(0,0,0,330);sh.addColorStop(0,'#1c253b55');sh.addColorStop(1,'#1c253b00');g.fillStyle=sh;g.fillRect(0,0,W,330)}
+}
+function skipIntro(){if(state!=='intro')return;introT=INTRO_RUN;showReady()}
+$('skip').onclick=e=>{e.stopPropagation();skipIntro()};
+c.addEventListener('pointerdown',()=>{if(state==='intro')skipIntro()});
 
 /* =========================================================
    화면(오버레이)
    ========================================================= */
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-function showPanel(html){$('panel').innerHTML=html;$('overlay').classList.remove('hidden');$('panel').scrollTop=0}
-function costumeRow(){
-  return '<div class="sub">코스튬 (최고 기록으로 해금)</div><div class="costumes">'+CONFIG.COSTUMES.map(k=>{
-    const locked=best<k.need;
-    return `<button type="button" data-c="${k.id}" class="${locked?'locked':''} ${costume===k.id?'on':''}" ${locked?'aria-disabled="true"':''}>
-      <span class="ic">${locked?'🔒':k.icon}</span>${locked?k.need.toLocaleString()+'점':esc(k.name)}</button>`}).join('')+'</div>';
+function showPanel(html,home=false){
+  $('overlay').classList.toggle('home',home);$('ui').classList.toggle('home',home||state==='intro');
+  $('panel').innerHTML=html;$('overlay').classList.remove('hidden');$('panel').scrollTop=0;$('skip').classList.add('hidden');
 }
-function bindCostumes(){
-  document.querySelectorAll('.costumes button').forEach(b=>b.onclick=()=>{
-    const k=CONFIG.COSTUMES.find(x=>x.id===b.dataset.c);
-    if(!k)return;
-    if(best<k.need){b.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:200});return}
-    costume=k.id;store.set('dallyeo-costume',costume);
-    document.querySelectorAll('.costumes button').forEach(x=>x.classList.toggle('on',x===b));beep(900,.05);
-  });
-}
-if(!CONFIG.COSTUMES.some(k=>k.id===costume&&best>=k.need))costume='none';
+function setHomeUi(on){$('ui').classList.toggle('home',on)}
 
 function showReady(){
-  state='ready';
-  showPanel(`<div class="tag">★ ${esc(CONFIG.EVENT_NAME)} ★</div><h1>달려갈개</h1>
-    <p>벌레와 까치를 피하고 데이지 꽃과 보물상자를 모아봐!<br>2단 점프로 공중 발판에 착지할 수 있어.<br>♥ 3개가 사라지면 게임 종료!</p>
-    ${costumeRow()}
-    <button id="play" type="button">▶ START</button><br>
-    <button id="rankBtn" class="secondary" type="button">🏆 랭킹 보기</button>
-    <div id="footer">달려갈개 · v2.5 · HAPPY PET ADVENTURE BGM</div>`);
+  if(introT<INTRO_RUN)introT=INTRO_RUN;
+  state='ready';store.set('dallyeo-intro-v1','1');
+  showPanel(`<div class="subtitle">${esc(CONFIG.SUBTITLE)}</div>
+    <h1 class="logo">달려갈개</h1>
+    <div class="desc">벌레·까치를 피하고 간식·꽃·보물상자를 모아요!<br>터치: 점프(2단) · 🌼버튼: 꽃 던지기 · ♥3개</div>
+    <div class="homebtns"><button id="play" type="button">▶ START</button><br>
+    <button id="rankBtn" class="secondary" type="button">🏆 랭킹 TOP ${CONFIG.RANK_SIZE}</button></div>`,true);
   $('play').onclick=e=>{e.preventDefault();start()};
   $('rankBtn').onclick=()=>showRanking(showReady);
-  bindCostumes();
 }
+function showIntro(){
+  state='intro';introT=0;introArrived=false;introFx=[];
+  $('overlay').classList.add('hidden');setHomeUi(true);$('skip').classList.remove('hidden');
+}
+const POLICY_HTML=()=>`<div class="policy">
+  <b>[필수] 개인정보 수집·이용 동의</b><br>
+  · 수집 항목: 닉네임, 휴대폰 번호, 게임 점수<br>
+  · 이용 목적: 랭킹 운영 및 순위권 경품 지급 안내 연락<br>
+  · 공개 범위: 랭킹에 <b>닉네임 · 휴대폰 번호 뒷 4자리 · 점수</b>가 공개됩니다<br>
+  · 보유 기간: ${esc(CONFIG.RETENTION)}<br>
+  · 동의를 거부할 수 있으나, 거부 시 랭킹 등록 및 경품 지급이 불가합니다.</div>`;
 function showOver(isRecord){
   const r=lastRun;
   showPanel(`${isRecord?'<div class="newrec">🎉 NEW RECORD!</div>':''}<h1 style="font-size:clamp(30px,9vw,42px)">GAME OVER!</h1>
     <div class="score">${r.score.toLocaleString()}점</div>
-    <div class="sub">🏁 ${r.distance.toLocaleString()}m · ⏱ ${r.duration}초 · 🏆 최고 ${best.toLocaleString()}점</div>
+    <div class="sub">🏁 ${r.distance.toLocaleString()}m · ⏱ ${r.duration}초 · 🏆 내 최고 ${best.toLocaleString()}점</div>
     <button id="play" type="button">↻ 다시 도전</button>
+    <div class="rankbox">
+      <div class="rk-title">🏆 전체 랭킹 TOP ${CONFIG.RANK_SIZE}</div>
+      <div class="rankhead"><span class="r">순위</span><span class="n">닉네임</span><span class="t">번호</span><span class="s">점수</span></div>
+      <ol class="ranklist scroll" id="rankList"><li>불러오는 중…</li></ol>
+    </div>
     <div class="rankbox" id="rankForm">
-      <div class="rk-title">🏆 랭킹 등록하고 선물 받기</div>
+      <div class="rk-title">✍️ 정보 입력하고 랭킹 등록하기</div>
       <input type="text" id="nick" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="nickname">
-      <input type="text" id="contact" maxlength="50" placeholder="선물 받을 연락처 (전화번호/이메일, 선택)" autocomplete="off" inputmode="email">
-      <label class="consent"><input type="checkbox" id="agree"><span>[선택] 경품 지급을 위한 개인정보 수집·이용에 동의합니다. <a href="#" id="policyLink">내용 보기</a></span></label>
-      <div class="policy hidden" id="policy">
-        <b>수집 항목</b>: 닉네임, 점수, 연락처(전화번호 또는 이메일)<br>
-        <b>이용 목적</b>: 랭킹 표시, 순위권 경품 지급 안내 연락<br>
-        <b>보유 기간</b>: ${esc(CONFIG.RETENTION)}<br>
-        연락처는 랭킹에 공개되지 않아요. 동의하지 않아도 닉네임으로 랭킹 등록은 가능하지만 경품 연락은 받을 수 없어요.
-      </div>
-      <button id="submitRank" type="button" class="small">랭킹 등록</button>
+      <input type="tel" id="phone" maxlength="13" placeholder="휴대폰 번호 (010-1234-5678)" inputmode="numeric" autocomplete="tel">
+      ${POLICY_HTML()}
+      <label class="consent"><input type="checkbox" id="agree"><span>위 개인정보 수집·이용에 동의합니다. (필수)</span></label>
+      <button id="submitRank" type="button" class="small">랭킹 등록하기</button>
       <div class="msg" id="rankMsg"></div>
     </div>
-    <button id="rankBtn" class="secondary" type="button">🏆 랭킹 보기</button>
-    <button id="share" class="secondary" type="button">↗ 점수 공유</button>
-    ${costumeRow()}`);
+    <button id="homeBtn" class="secondary" type="button">🏠 처음으로</button>
+    <button id="share" class="secondary" type="button">↗ 점수 공유</button>`);
   $('nick').value=store.get('dallyeo-nick','');
+  $('phone').addEventListener('input',e=>{e.target.value=formatPhone(e.target.value)});
   $('play').onclick=e=>{e.preventDefault();start()};
-  $('rankBtn').onclick=()=>showRanking(()=>showOver(false));
+  $('homeBtn').onclick=()=>showReady();
   $('share').onclick=share;
-  $('policyLink').onclick=e=>{e.preventDefault();$('policy').classList.toggle('hidden')};
   $('submitRank').onclick=submitRank;
   if(r.submitted)markSubmitted(r.rankText);
   if(r.score<=0)$('rankForm').classList.add('hidden');
-  bindCostumes();
+  loadRankList();
 }
 async function share(){
-  const msg='🐾 달려갈개 '+(lastRun?lastRun.score:0).toLocaleString()+'점! 내 기록에 도전해봐! #마이펫페어 #달려갈개',
+  const msg='🐾 달려갈개 '+(lastRun?lastRun.score:0).toLocaleString()+'점! 내 기록에 도전해봐! #마이펫랜드 #달려갈개',
         url=location.protocol.startsWith('http')?location.href.split('?')[0]:'';
   try{
     if(navigator.share)await navigator.share({title:'달려갈개',text:msg,url:url||undefined});
@@ -754,55 +870,66 @@ async function share(){
 /* =========================================================
    랭킹
    ========================================================= */
-const PHONE_RE=/^01[016789]-?\d{3,4}-?\d{4}$/,EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_RE=/^01[016789]\d{7,8}$/;
+const digits=s=>String(s).replace(/\D/g,'');
+function formatPhone(v){const d=digits(v).slice(0,11);if(d.length<4)return d;if(d.length<8)return d.slice(0,3)+'-'+d.slice(3);
+  return d.length===10?d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6):d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7)}
 function cleanNick(s){return s.replace(/[<>"'`\\]/g,'').replace(/\s+/g,' ').trim()}
 function markSubmitted(text){
   const f=$('rankForm');if(!f)return;
-  f.innerHTML=`<div class="rk-title">✅ 등록 완료!</div><div class="msg ok">${esc(text||'')}</div>`;
+  f.innerHTML=`<div class="rk-title">✅ 랭킹 등록 완료!</div><div class="msg ok">${esc(text||'')}</div>`;
+}
+function fillRankList(list,res){
+  list.innerHTML='';
+  if(!res.top.length){list.innerHTML='<li class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>';return}
+  res.top.forEach(t=>{
+    const li=document.createElement('li');if(t.me)li.className='me';
+    li.innerHTML='<span class="r"></span><span class="n"></span><span class="t"></span><span class="s"></span>';
+    li.children[0].textContent=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank;
+    li.children[1].textContent=t.nickname;li.children[2].textContent=t.tail?'*'+t.tail:'-';
+    li.children[3].textContent=Number(t.score).toLocaleString();
+    list.appendChild(li);
+  });
+  const me=list.querySelector('.me');if(me&&list.classList.contains('scroll'))list.scrollTop=me.offsetTop-list.offsetTop-60;
+}
+async function loadRankList(){
+  const list=$('rankList');if(!list)return;
+  try{
+    const res=await api.top(CONFIG.RANK_SIZE);
+    if(!res||!res.ok)throw new Error(res&&res.error||'불러오기 실패');
+    if($('rankList')===list)fillRankList(list,res);
+    return res;
+  }catch(e){if($('rankList')===list)list.innerHTML='<li class="empty">랭킹을 불러오지 못했어요. ('+esc(e.message)+')</li>'}
 }
 async function submitRank(){
   const msg=$('rankMsg'),btn=$('submitRank'),r=lastRun;
-  const nick=cleanNick($('nick').value),contact=$('contact').value.trim(),agree=$('agree').checked;
+  const nick=cleanNick($('nick').value),phone=digits($('phone').value),agree=$('agree').checked;
   const err=t=>{msg.className='msg err';msg.textContent=t};
   if(nick.length<2||nick.length>10)return err('닉네임은 2~10자로 입력해 주세요.');
-  if(contact&&!PHONE_RE.test(contact.replace(/\s/g,''))&&!EMAIL_RE.test(contact))return err('연락처는 휴대폰 번호(010-1234-5678) 또는 이메일로 입력해 주세요.');
-  if(contact&&!agree)return err('연락처를 남기려면 개인정보 수집·이용에 동의해 주세요.');
-  if(!contact&&agree)return err('경품 연락을 받으려면 연락처를 입력해 주세요. (원하지 않으면 동의 해제)');
+  if(!PHONE_RE.test(phone))return err('휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)');
+  if(!agree)return err('랭킹 등록을 위해 개인정보 수집·이용에 동의해 주세요.');
   store.set('dallyeo-nick',nick);
   btn.disabled=true;msg.className='msg';msg.textContent='등록 중…';
   try{
     const res=await api.submit({playerId,runId:r.runId,nickname:nick,score:r.score,distance:r.distance,duration:r.duration,
-      contact:contact?contact.replace(/\s/g,''):'',consent:!!(contact&&agree)});
+      phone:formatPhone(phone),consent:true});
     if(!res||!res.ok)throw new Error(res&&res.error||'등록 실패');
     r.submitted=true;
-    r.rankText=res.rank?`현재 ${res.rank}위예요! ${res.improved===false?'(이전 기록이 더 높아서 순위는 유지돼요)':''}`:'등록됐어요!';
+    r.rankText=res.rank?`현재 ${res.rank}위예요! ${res.improved===false?'(이전 기록이 더 높아서 순위는 그대로예요)':''}`:'등록됐어요!';
     markSubmitted(r.rankText);beep(988,.1);beep(1319,.15,.1);
-  }catch(e){btn.disabled=false;err('등록하지 못했어요: '+e.message+' 잠시 후 다시 시도해 주세요.')}
+    loadRankList();
+  }catch(e){btn.disabled=false;err('등록하지 못했어요: '+e.message)}
 }
 async function showRanking(back){
-  const prevState=state;
-  showPanel(`<div class="tag">★ ${esc(CONFIG.EVENT_NAME)} ★</div><h2>🏆 랭킹 TOP 20</h2>
+  showPanel(`<div class="tag">★ ${esc(CONFIG.SUBTITLE)} ★</div><h2>🏆 랭킹 TOP ${CONFIG.RANK_SIZE}</h2>
     ${CONFIG.RANKING_URL?'':'<div class="notice">⚠️ 랭킹 서버가 아직 연결되지 않아 이 기기 기록만 보여요.</div>'}
-    <ol class="ranklist" id="rankList"><li>불러오는 중…</li></ol>
+    <div class="rankbox"><div class="rankhead"><span class="r">순위</span><span class="n">닉네임</span><span class="t">번호</span><span class="s">점수</span></div>
+    <ol class="ranklist scroll" id="rankList"><li>불러오는 중…</li></ol></div>
     <div class="sub" id="myRank"></div>
     <button id="backBtn" type="button" class="small">← 돌아가기</button>`);
   $('backBtn').onclick=()=>back();
-  try{
-    const res=await api.top(20);
-    if(!res||!res.ok)throw new Error(res&&res.error||'불러오기 실패');
-    const list=$('rankList');if(!list)return;
-    list.innerHTML='';
-    if(!res.top.length){list.innerHTML='<li>아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>'}
-    res.top.forEach(t=>{
-      const li=document.createElement('li');if(t.me)li.className='me';
-      const medal=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank;
-      li.innerHTML='<span class="r"></span><span class="n"></span><span class="s"></span>';
-      li.children[0].textContent=medal;li.children[1].textContent=t.nickname;li.children[2].textContent=Number(t.score).toLocaleString();
-      list.appendChild(li);
-    });
-    if(res.myRank&&$('myRank'))$('myRank').textContent='내 순위: '+res.myRank+'위 ('+Number(res.myBest).toLocaleString()+'점)';
-  }catch(e){const l=$('rankList');if(l)l.innerHTML='<li>랭킹을 불러오지 못했어요. ('+esc(e.message)+')</li>'}
-  state=prevState;
+  const res=await loadRankList();
+  if(res&&res.myRank&&$('myRank'))$('myRank').textContent='내 순위: '+res.myRank+'위 ('+Number(res.myBest).toLocaleString()+'점)';
 }
 const api={
   async top(limit){
@@ -817,21 +944,22 @@ const api={
     return r.json();
   }
 };
-// 서버 미연결 시 테스트용(이 기기에만 저장, 연락처는 저장하지 않음)
+// 서버 미연결 시 테스트용(이 기기에만 저장, 전체 번호는 저장하지 않고 뒷 4자리만)
 const localApi={
   load(){try{return JSON.parse(store.get('dallyeo-local-rank','[]'))}catch(e){return[]}},
   board(){return this.load().sort((a,b)=>b.score-a.score)},
   top(limit){const b=this.board();const me=b.findIndex(x=>x.playerId===playerId);
-    return {ok:true,top:b.slice(0,limit).map((x,i)=>({rank:i+1,nickname:x.nickname,score:x.score,me:x.playerId===playerId})),
+    return {ok:true,top:b.slice(0,limit).map((x,i)=>({rank:i+1,nickname:x.nickname,tail:x.tail,score:x.score,me:x.playerId===playerId})),
       myRank:me>=0?me+1:null,myBest:me>=0?b[me].score:0}},
-  submit(d){const list=this.load();const cur=list.find(x=>x.playerId===d.playerId);let improved=true;
-    if(cur){improved=d.score>cur.score;cur.nickname=d.nickname;if(improved)cur.score=d.score}
-    else list.push({playerId:d.playerId,nickname:d.nickname,score:d.score});
+  submit(d){const list=this.load();const cur=list.find(x=>x.playerId===d.playerId);let improved=true;const tail=digits(d.phone).slice(-4);
+    if(cur){improved=d.score>cur.score;cur.nickname=d.nickname;cur.tail=tail;if(improved)cur.score=d.score}
+    else list.push({playerId:d.playerId,nickname:d.nickname,tail,score:d.score});
     store.set('dallyeo-local-rank',JSON.stringify(list));
     return {ok:true,rank:this.board().findIndex(x=>x.playerId===d.playerId)+1,improved}}
 };
 
-showReady();hud();requestAnimationFrame(loop);
+if(store.get('dallyeo-intro-v1','')==='1'){introT=INTRO_RUN;showReady()}else showIntro();
+hud();requestAnimationFrame(loop);
 })();
 </script>
 </body>
