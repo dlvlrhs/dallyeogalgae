@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <meta name="theme-color" content="#20283f"/>
 <title>달려갈개 · 미리 즐기는 마이펫랜드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Gaegu:wght@700&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1c253b;font-family:system-ui,'Apple SD Gothic Neo',sans-serif;color:white;touch-action:none}
@@ -41,8 +44,8 @@ button.small{font-size:12px;padding:7px 10px}
 #skip{position:absolute;right:10px;top:12px;pointer-events:auto;margin:0;padding:6px 12px;font:800 12px system-ui;background:#ffffffe6;border-radius:99px;box-shadow:2px 2px 0 #22283b;z-index:5}
 #overlay.home{background:none;align-items:flex-start;padding-top:min(13%,70px)}
 #overlay.home #panel{background:none;border:none;box-shadow:none;padding:0;overflow:visible;color:#20283f}
-.subtitle{display:inline-block;background:#fff;color:#e2574c;border:3px solid #22283b;border-radius:99px;padding:4px 14px;font-weight:900;font-size:14px;letter-spacing:-.3px;box-shadow:3px 3px 0 #22283b;animation:fadeDown .6s both}
-#panel h1.logo{font-size:clamp(56px,17vw,78px);margin:8px 0 6px;animation:titlePop .9s .15s both}
+.subtitle{display:inline-block;background:#fff;color:#e2574c;border:3px solid #22283b;border-radius:99px;padding:1px 16px 3px;font-family:'Gaegu',system-ui,sans-serif;font-weight:700;font-size:19px;letter-spacing:0;box-shadow:3px 3px 0 #22283b;animation:fadeDown .6s both}
+#panel h1.logo{font-family:'Gasoek One',system-ui,sans-serif;font-weight:400;letter-spacing:1px;text-shadow:0 5px 0 #78412e;-webkit-text-stroke:3px #78412e;paint-order:stroke fill;font-size:clamp(54px,16vw,74px);margin:8px 0 6px;animation:titlePop .9s .15s both}
 .desc{font-size:11.5px;line-height:1.6;background:#ffffffdd;color:#2a3146;border-radius:12px;padding:7px 10px;margin:4px auto 8px;max-width:300px;font-weight:700;animation:fadeUp .5s .55s both}
 .homebtns{animation:fadeUp .5s .75s both}
 @keyframes titlePop{0%{opacity:0;transform:translateY(-70px) scale(.5)}60%{opacity:1;transform:translateY(8px) scale(1.08)}80%{transform:translateY(-3px) scale(.97)}100%{transform:none}}
@@ -700,9 +703,12 @@ function loop(ts){
 }
 
 /* =========================================================
-   오프닝: 공원 저 멀리서 강아지가 S자 길을 따라 화면 앞까지 달려옴
+   오프닝: 공원 저 멀리서 강아지가 S자 길을 따라 달려오다가
+   화면 정면으로 돌진 → 얼굴이 화면 아래 절반을 꽉 채우는 클로즈업
    ========================================================= */
-const INTRO_RUN=5.0,INTRO_TITLE=5.4;
+const PATH_T=3.2,ZOOM_T=1.3,INTRO_RUN=PATH_T+ZOOM_T,INTRO_TITLE=INTRO_RUN+.3;
+const CLOSE={x:180,y:505,s:2.3};                     // 클로즈업: 얼굴 중심 위치와 크기
+const easeIO=z=>z<.5?4*z*z*z:1-Math.pow(-2*z+2,3)/2;
 let introT=0,introFx=[],introArrived=false;
 const PATH=[[238,292],[24,372],[376,450],[126,606]];
 function bez(u){const [a,b,c,d]=PATH,m=1-u,f=i=>m*m*m*a[i]+3*m*m*u*b[i]+3*m*u*u*c[i]+u*u*u*d[i];return [f(0),f(1)]}
@@ -715,18 +721,18 @@ const TREES=[[18,296,.9],[82,290,.7],[300,298,.8],[350,318,1],[8,338,1.1],[342,3
 const FLOWERS=Array.from({length:46},(_,i)=>{const r=(i*9301+49297)%233280/233280,r2=(i*4253+1237)%1000/1000;return [r*W,300+Math.pow(r2,1.6)*330,['#fff','#ffd6e5','#fff3a0','#ffc1c1'][i%4]]});
 
 function introDog(){
-  const p=clamp(introT/INTRO_RUN,0,1),u=progressU(p),k=depth(u),[x,y]=bez(u);
+  const p=clamp(introT/PATH_T,0,1),u=progressU(p),k=depth(u),[x,y]=bez(u),z=clamp((introT-PATH_T)/ZOOM_T,0,1);
   let h=0,air=false;
   if(p>HOP1[0]&&p<HOP1[1]){const q=(p-HOP1[0])/(HOP1[1]-HOP1[0]);h=Math.sin(Math.PI*q)*62*k;air=true}
   if(p>HOP2[0]&&p<HOP2[1]){const q=(p-HOP2[0])/(HOP2[1]-HOP2[0]);
     h=(q<.45?Math.sin(Math.PI*q/.9)*70:70+Math.sin(Math.PI*(q-.45)/1.1)*60)*k*(q>.8?(1-q)/.2*.9+.1:1);air=true}
-  if(p>=1){const ph=((introT-INTRO_RUN)*60)%70;if(ph<22){h=Math.sin(Math.PI*ph/22)*16;air=true}}
-  return {p,u,k,x,y,h,air,flip:p<1&&bezDx(u)<0};
+  return {p,u,k,x,y,h,air,z,flip:z<=0&&p<1&&bezDx(u)<0};
 }
 function updateIntro(dt){
   const d=introDog();
-  if(d.p>=1&&!introArrived){introArrived=true;
-    for(let i=0;i<26;i++)introFx.push({x:d.x+rand(-40,40),y:d.y-rand(20,120),vx:rand(-2,2),vy:rand(-3,0),life:rand(30,55),c:['#fff6a0','#ffffff','#ffd1e3'][i%3]});}
+  if(d.z>=1&&!introArrived){introArrived=true;shake=7;
+    for(let i=0;i<34;i++)introFx.push({x:CLOSE.x+rand(-150,150),y:CLOSE.y-rand(60,220),vx:rand(-2.5,2.5),vy:rand(-3,0),life:rand(30,60),c:['#fff6a0','#ffffff','#ffd1e3'][i%3]});}
+  shake*=.85;
   for(const f of introFx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=.06*dt;f.life-=dt}
   introFx=introFx.filter(f=>f.life>0);
 }
@@ -741,6 +747,21 @@ function drawDogSprite(x,y,k,flip,air){
   g.save();g.translate(x,y);if(flip)g.scale(-1,1);
   g.drawImage(im,-m.cx*s,-m.by*s,im.naturalWidth*s,im.naturalHeight*s);g.restore();
 }
+// 길 끝 위치(작은 강아지) → 화면 정면 클로즈업(얼굴이 아래 절반을 채움)으로 보간
+function drawCloseupDog(d){
+  const e=easeIO(d.z),arrived=d.z>=1;
+  const name=arrived?'run1':['run1','run2','run3'][Math.floor(anim/(5-2*e))%3];
+  if(!ready(name))return;
+  const m=SPR_META[name],im=sprites[name];
+  const [ex,ey]=bez(1),s0=SPR_SCALE*1.12*depth(1);
+  const x0=ex-m.cx*s0,y0=ey-m.by*s0;                                   // 길 끝: 발 기준
+  const hx=m.head[0]+18,hy=m.head[1]+58;                                // 얼굴 중심(정수리 아래, 눈·코 쪽)
+  const breathe=arrived?Math.sin(introT*3)*.012:0;
+  const s1=CLOSE.s*(1+breathe),x1=CLOSE.x-hx*s1,y1=CLOSE.y-hy*s1;        // 클로즈업: 얼굴 기준
+  const s=s0+(s1-s0)*e;
+  const bob=arrived?Math.sin(introT*3)*4:-Math.abs(Math.sin(anim*.32))*22*e*(1-e*.6); // 달리며 통통
+  g.drawImage(im,x0+(x1-x0)*e,y0+(y1-y0)*e+bob,im.naturalWidth*s,im.naturalHeight*s);
+}
 function introBug(kind,x,y,s,flip){
   if(kind==='magpie'){g.save();g.translate(x,y);g.scale(s,s);magpie({x:-22,y:-17,w:44,h:34});g.restore();return}
   const w=(kind==='caterpillar'?52:44)+16,h=54;
@@ -748,7 +769,11 @@ function introBug(kind,x,y,s,flip){
 }
 function renderIntro(){
   g.setTransform(pixelK,0,0,pixelK,0,0);g.imageSmoothingQuality='high';
-  const t=introT;
+  const t=introT,d=introDog(),ez=easeIO(d.z);
+  g.save();
+  if(shake>.5)g.translate(rand(-shake,shake),rand(-shake,shake));
+  // 강아지가 정면으로 달려올 때 배경도 살짝 다가오는 카메라 효과
+  if(ez>0){const cz=1+.28*ez,[px,py]=bez(1);g.translate(px,py-40);g.scale(cz,cz);g.translate(-px,-(py-40))}
   // 하늘·해·구름
   const sky=g.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#7fd3f7');sky.addColorStop(1,'#fdf1c6');
   g.fillStyle=sky;g.fillRect(0,0,W,H);
@@ -762,7 +787,6 @@ function renderIntro(){
   // S자 산책길
   for(let pass=0;pass<2;pass++)for(let u=0;u<=1.0001;u+=.004){const [x,y]=bez(u),w=(7+150*Math.pow(u,1.35))*(pass?1:1.12);ellipse(x,y,w/2,w*.22,pass?'#f3e0b2':'#d9bf8c')}
   // 나무(멀리 있는 것부터)
-  const d=introDog();
   const items=[];
   for(const [x,y,s0] of TREES)items.push({y,draw:()=>drawTree(x,y,s0*clamp((y-262)/260,.16,1.4))});
   // 길 위 애벌레
@@ -770,8 +794,8 @@ function renderIntro(){
   items.push({y:cy,draw:()=>introBug('caterpillar',cx,cy-16*ck,ck*.9,true)});
   // 풀밭 무당벌레(천천히 기어감)
   const lx=300-((t*10)%80);items.push({y:548,draw:()=>introBug('ladybug',lx,530,.95,true)});
-  // 강아지
-  items.push({y:d.y+.5,draw:()=>{
+  // 강아지(길 위 구간) — 정면 돌진 구간은 맨 앞에 따로 그림
+  if(d.z<=0)items.push({y:d.y+.5,draw:()=>{
     const sh=clamp(1-d.h/(90*d.k+1),.35,1);g.globalAlpha=.25;ellipse(d.x,d.y,26*d.k*sh,6*d.k*sh,'#3c5a33');g.globalAlpha=1;
     drawDogSprite(d.x,d.y-d.h,d.k,d.flip,d.air);}});
   items.sort((a,b)=>a.y-b.y).forEach(it=>it.draw());
@@ -784,6 +808,9 @@ function renderIntro(){
   const mp=(d.p-HOP2[0]+.08)/(HOP2[1]-HOP2[0]+.12);
   if(mp>0&&mp<1){const mx=W+60-(W+180)*mp,my=bez(progressU(clamp(d.p,0,1)))[1]-34*d.k;introBug('magpie',mx,my,d.k*1.05);
     if(mp>.15&&mp<.5){g.save();g.font='900 '+Math.round(22*d.k+10)+'px system-ui';g.fillStyle='#ff4d4d';g.strokeStyle='#fff';g.lineWidth=3;g.textAlign='center';g.strokeText('!',mx,my-30*d.k);g.fillText('!',mx,my-30*d.k);g.restore()}}
+  g.restore();
+  // 정면 돌진 → 얼굴 클로즈업 (카메라 효과 밖, 맨 앞)
+  if(d.z>0){g.save();if(shake>.5)g.translate(rand(-shake,shake),rand(-shake,shake));drawCloseupDog(d);g.restore()}
   for(const f of introFx){g.globalAlpha=clamp(f.life/20,0,1);g.save();g.translate(f.x,f.y);g.rotate(f.life*.1);fill(f.c);g.fillRect(-3,-3,6,6);g.restore()}
   g.globalAlpha=1;
   // 제목 뒤 가독성용 위쪽 그라데이션
@@ -805,7 +832,7 @@ function setHomeUi(on){$('ui').classList.toggle('home',on)}
 
 function showReady(){
   if(introT<INTRO_RUN)introT=INTRO_RUN;
-  state='ready';store.set('dallyeo-intro-v1','1');
+  state='ready';store.set('dallyeo-intro-v2','1');
   showPanel(`<div class="subtitle">${esc(CONFIG.SUBTITLE)}</div>
     <h1 class="logo">달려갈개</h1>
     <div class="desc">벌레·까치를 피하고 간식·꽃·보물상자를 모아요!<br>터치: 점프(2단) · 🌼버튼: 꽃 던지기 · ♥3개</div>
@@ -958,7 +985,7 @@ const localApi={
     return {ok:true,rank:this.board().findIndex(x=>x.playerId===d.playerId)+1,improved}}
 };
 
-if(store.get('dallyeo-intro-v1','')==='1'){introT=INTRO_RUN;showReady()}else showIntro();
+if(store.get('dallyeo-intro-v2','')==='1'){introT=INTRO_RUN;showReady()}else showIntro();
 hud();requestAnimationFrame(loop);
 })();
 </script>
