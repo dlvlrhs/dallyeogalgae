@@ -84,6 +84,11 @@ button.small{font-size:12px;padding:7px 10px}
 .ranklist .t,.rankhead .t{width:44px;flex:none;text-align:center;font:700 12px ui-monospace,monospace;color:#6b6457}
 .ranklist .s,.rankhead .s{width:62px;flex:none;text-align:right;font-weight:900}
 .ranklist .s{color:#e65b41}
+#panel button.big{display:block;width:100%;max-width:280px;margin:10px auto 6px;font-size:20px;padding:14px 18px}
+#panel button.wide{display:block;width:100%;max-width:280px;margin:4px auto 8px}
+.ranklist.short{max-height:170px}
+.mission{display:inline-block;font-size:12px;font-weight:800;background:#e9eef7;color:#41506e;border-radius:99px;padding:4px 12px;margin:6px 0 2px}
+.mission.ok{background:#dff5e8;color:#23885a}
 .notice{font-size:10.5px;color:#8a6d3b;background:#fff7d6;border-radius:8px;padding:6px;margin:6px 0}
 </style>
 </head>
@@ -197,6 +202,7 @@ let entities=[],fx=[],ambient=[],inv=0,combo=0,comboTimer=0,muted=store.get('dal
 let last=0,anim=0,shake=0,boost=0,toast='',toastTimer=0,magnet=0,slow=0,hammer=0,hammerCooldown=0;
 let jumpBuffer=0,lastPowerAt=-99,lastChestAt=-99,nextMilestone=100,seasonIdx=0,recordCheered=false,overAt=0;
 let lastRun=null;
+let runToken=null,runSeq=0,mission=null,tut=null,lastHeartAt=-99;
 const SEASONS=[
   {id:'spring',name:'🌸 봄 숲',  leaf:['4ebf87','6ed399'],hill:'a9e3bb',grass:'#73c58c',edge:'#68af76',amb:'#ffc4d8'},
   {id:'summer',name:'🌞 여름 숲',leaf:['2fa866','47c27a'],hill:'8fd6a4',grass:'#5fbf6f',edge:'#4f9f60',amb:'#fff6a0'},
@@ -257,13 +263,109 @@ function updateThrowButton(){
 }
 function setToast(t,dur=110){toast=t;toastTimer=dur}
 
+/* ---------- 판마다 미션 (한 판에 하나, 성공하면 +2,000점) ---------- */
+const MISSIONS=[
+  {id:'magpie',goal:3,text:'까치 3마리 피하기'},
+  {id:'gold',goal:3,text:'황금 간식 3개 먹기'},
+  {id:'pit',goal:5,text:'낭떠러지 5번 넘기'},
+  {id:'near',goal:3,text:'아슬아슬 3번 성공'},
+  {id:'daisy',goal:3,text:'데이지로 벌레 3마리 맞히기'},
+  {id:'combo',goal:5,text:'간식 콤보 ×5 만들기'},
+  {id:'dist',goal:500,text:'500m 달리기'},
+];
+const MISSION_REWARD=2000;
+function missionProg(id,v,isMax){
+  if(!mission||mission.done||mission.id!==id)return;
+  mission.n=isMax?Math.max(mission.n,v):mission.n+v;
+  if(mission.n>=mission.goal){
+    mission.n=mission.goal;mission.done=true;score+=MISSION_REWARD;
+    setToast('🎯 미션 성공! +'+MISSION_REWARD.toLocaleString()+'점',140);
+    particles(hero.x+28,hero.y,'#7ee0ff',26);beep(988,.1);beep(1319,.16,.1);
+  }
+}
+function missionLabel(){
+  if(!mission)return '';
+  const prog=mission.done?'완료!':mission.id==='dist'?Math.min(mission.n,mission.goal)+'/'+mission.goal+'m':mission.n+'/'+mission.goal;
+  return '🎯 '+mission.text+'  '+prog;
+}
+
+/* ---------- 첫 판 안내 (처음 한 번만: 점프 → 2단 점프 → 피하기) ---------- */
+function updateTut(dt){
+  tut.t+=dt;
+  if(tut.step===0&&(tut.jumped>=1||tut.t>360)){tut.step=1;tut.t=0}
+  else if(tut.step===1&&(tut.jumped>=2||tut.t>360)){tut.step=2;tut.t=0}
+  else if(tut.step===2&&tut.t>150){tut=null;spawn=40;store.set('dallyeo-tut','1')}
+}
+function drawTut(){
+  const msgs=['화면을 톡! 터치하면 점프','공중에서 한 번 더 톡! → 2단 점프','벌레·까치·낭떠러지를 피해요!'];
+  const subs=['','높이 있는 간식도 먹을 수 있어요','🌼 아이템을 먹으면 버튼으로 꽃을 던져요'];
+  const sub=subs[tut.step];
+  g.save();g.globalAlpha=Math.min(1,tut.t/12);
+  box(30,236,300,sub?80:58,'#20283fe6',18);
+  fill('#fff');g.font='900 17px system-ui';g.textAlign='center';g.fillText(msgs[tut.step],180,271);
+  if(sub){fill('#ffe58a');g.font='700 12px system-ui';g.fillText(sub,180,298)}
+  if(tut.step<2){const p=1+Math.sin(anim*.25)*.12;g.font=Math.round(32*p)+'px system-ui';g.fillText('👆',180,362)}
+  g.restore();
+}
+
+/* ---------- 지나간 장애물 체크: 아슬아슬 보너스 · 미션 카운트 ---------- */
+function trackPasses(){
+  for(const e of entities){
+    if(e.dead)continue;
+    if(e.type==='bug'||e.type==='sting'){
+      if(e.x<hero.x+hero.w&&e.x+e.w>hero.x){ // 강아지와 겹쳐 지나가는 동안 위아래 최소 간격 기록
+        const gap=Math.max(e.y-(hero.y+hero.h),hero.y-(e.y+e.h));
+        e.minGap=Math.min(e.minGap??99,gap);
+      }else if(!e.passed&&e.x+e.w<hero.x){
+        e.passed=true;
+        if(!e.hit){
+          if(e.kind==='magpie')missionProg('magpie',1);
+          if((e.minGap??99)<14){
+            const pts=50*(boost>0?2:1);score+=pts;missionProg('near',1);
+            fx.push({x:e.x+e.w/2-36,y:e.y-6,vx:0,vy:-1,life:44,color:'#7ee0ff',label:'아슬아슬! +'+pts});beep(1180,.05);
+          }
+        }
+      }
+    }else if(e.type==='pit'&&!e.passed&&e.x+e.w<hero.x){e.passed=true;if(!e.solid)missionProg('pit',1)}
+  }
+}
+
+/* ---------- 장애물 패턴 (시간이 갈수록 자주 등장) ---------- */
+function spawnPattern(x){
+  const bug=(kind,bx,by)=>entities.push({type:'bug',kind,x:bx,y:by,w:kind==='caterpillar'?52:44,h:kind==='magpie'?34:36,phase:rand(0,7)});
+  const k=Math.floor(Math.random()*4);
+  if(k===0){ // 징검다리: 넓은 낭떠러지 가운데 돌 발판
+    const side=speed*24,pw=84+speed*6,w=side*2+pw;
+    entities.push({type:'pit',x,y:FLOOR,w,h:H-FLOOR});
+    entities.push({type:'platform',kind:'stone',x:x+side,y:FLOOR-80,w:pw,h:17});
+    entities.push({type:'snack',x:x+side+pw/2-13,y:FLOOR-128,w:26,h:24});
+  }else if(k===1){ // 애벌레 넘자마자 까치 급강하
+    bug('caterpillar',x,FLOOR-36);bug('magpie',x+speed*48+60,FLOOR-rand(200,230));
+  }else if(k===2){ // 낭떠러지 넘으면 바로 낮게 나는 벌
+    const w=Math.min(rand(62,80),speed*26);
+    entities.push({type:'pit',x,y:FLOOR,w,h:H-FLOOR});
+    bug('bee',x+w+speed*26+40,FLOOR-rand(70,92));
+  }else{ // 무당벌레 두 마리 연속
+    bug('ladybug',x,FLOOR-36);bug('ladybug',x+speed*36+56,FLOOR-36);
+  }
+}
+
+function startRun(){
+  mission={...MISSIONS[Math.floor(Math.random()*MISSIONS.length)],n:0,done:false};
+  lastHeartAt=-99;
+  tut=store.get('dallyeo-tut','')==='1'?null:{step:0,t:0,jumped:0};
+  if(tut)spawn=1e9; // 안내 끝날 때까지 장애물 없음
+  runToken=null;const my=++runSeq; // 점수 조작 방지: 서버에서 시작 기록(토큰) 받기
+  api.start().then(t=>{if(my===runSeq)runToken=t}).catch(()=>{});
+}
+
 /* ---------- 게임 흐름 ---------- */
 function start(){
   if(state==='over'&&performance.now()-overAt<900)return; // 게임오버 직후 연타로 재시작 방지
   state='play';score=0;hp=3;time=0;travel=0;speed=3.2;spawn=55;entities=[];fx=[];ambient=[];
   inv=0;combo=0;comboTimer=0;boost=0;toast='';toastTimer=0;shake=0;magnet=0;slow=0;hammer=0;hammerCooldown=0;
   jumpBuffer=0;lastPowerAt=-99;lastChestAt=-99;nextMilestone=100;seasonIdx=0;season=SEASONS[0];magIons=[];
-  prevBest=best;recordCheered=false;
+  prevBest=best;recordCheered=false;startRun();
   people=[{...PEOPLE_KINDS[0],x:150,ph:0},{...PEOPLE_KINDS[5],x:290,ph:2}];peopleTimer=120;
   Object.assign(hero,{y:FLOOR-82,vy:0,jumps:0,grounded:true});
   $('overlay').classList.add('hidden');$('overlay').classList.remove('home');$('ui').classList.remove('home');
@@ -288,6 +390,7 @@ function throwHammer(){
 }
 function doJump(){
   hero.vy=hero.jumps===0?-12.5:-11.5;hero.jumps++;hero.grounded=false;jumpBuffer=0;
+  if(tut){if(tut.step===0)tut.jumped=Math.max(tut.jumped,1);if(tut.step===1&&hero.jumps===2)tut.jumped=2}
   beep(hero.jumps===1?540:760,.12);
 }
 function jump(){
@@ -328,8 +431,10 @@ function spawnSet(){
   }
   if(time>7&&time-lastPowerAt>6&&Math.random()<.09){
     const kinds=[];if(magnet<=0)kinds.push('magnet');if(slow<=0)kinds.push('slow');if(hammer<=0)kinds.push('hammer');
+    if(hp<3&&time-lastHeartAt>25)kinds.push('heart','heart'); // 하트 회복: 다쳤을 때만, 25초에 최대 1번
     if(kinds.length){
       const kind=kinds[Math.floor(Math.random()*kinds.length)];
+      if(kind==='heart')lastHeartAt=time;
       entities.push({type:'power',kind,x,y:FLOOR-rand(kind==='hammer'?125:95,kind==='hammer'?190:175),w:32,h:32,phase:rand(0,6)});
       lastPowerAt=time;return true;
     }
@@ -342,6 +447,7 @@ function spawnSet(){
     return true;
   }
   if(x<hazardRight()+minGap())return false; // 앞 장애물과 너무 가까우면 잠시 뒤 다시
+  if(time>10&&Math.random()<Math.min(.42,.1+time/260)){spawnPattern(x);return true}
   if(time>6&&Math.random()<.22){ // 낭떠러지: 1단 점프로 넘을 수 있는 폭
     const w=Math.min(rand(62,80+speed*7),speed*30);
     entities.push({type:'pit',x,y:FLOOR,w,h:H-FLOOR});
@@ -368,7 +474,8 @@ function end(){
   const s=Math.floor(score),isRecord=s>prevBest&&s>0;
   if(s>best){best=s;store.set('mypetrun-best',best)}
   hud();
-  lastRun={runId:playerId.slice(0,8)+'-'+Date.now().toString(36),score:s,distance:Math.floor(travel*M_PER_PX),duration:Math.round(time),submitted:false};
+  lastRun={runId:playerId.slice(0,8)+'-'+Date.now().toString(36),score:s,distance:Math.floor(travel*M_PER_PX),duration:Math.round(time),submitted:false,
+    token:runToken,mission:mission?{text:mission.text,done:mission.done}:null};
   showOver(isRecord);
   beep(180,.22);vibrate(220);
   if(isRecord){confetti();beep(660,.12,.25);beep(880,.12,.4);beep(1180,.2,.55)}
@@ -387,12 +494,13 @@ function update(dt){
   anim+=dt;
   if(state==='play'){
     time+=dt/60;
-    speed=3.2*Math.pow(1.2,Math.floor(time/15));
+    speed=3.2+3.8*(1-Math.exp(-time/60)); // 처음엔 빠르게, 갈수록 완만하게 올라 최대 7.0(×2.19)에서 멈춤
     const moveSpeed=speed*(boost>0?1.5:1)*(slow>0?.72:1);
     travel+=moveSpeed*dt;
     score+=moveSpeed*.035*dt*(boost>0?2:1);
     updatePeople(dt,moveSpeed);
     spawn-=dt;
+    if(tut)updateTut(dt);
     if(spawn<=0)spawn=spawnSet()?Math.max(20,rand(57,83)*Math.pow(3.2/speed,.40)):10;
 
     const hadBoost=boost>0;
@@ -403,6 +511,7 @@ function update(dt){
 
     // 거리 마일스톤 & 계절
     const meters=Math.floor(travel*M_PER_PX);
+    missionProg('dist',meters,true);
     if(meters>=nextMilestone){
       setToast('🏁 '+nextMilestone+'m 돌파!',100);
       fx.push({x:hero.x+10,y:hero.y-20,vx:0,vy:-1,life:50,color:'#fff',label:nextMilestone+'m'});
@@ -440,7 +549,7 @@ function update(dt){
           if(b.type!=='bug'||b.dead||b.x>W)continue;
           const shot={x:Math.min(prevX,e.x)-3,y:e.y-3,w:Math.abs(e.x-prevX)+e.w+6,h:e.h+6};
           if(overlap(shot,{x:b.x+2,y:b.y+2,w:b.w-4,h:b.h-4},0)){
-            b.dead=true;e.dead=true;score+=150*(boost>0?2:1);
+            b.dead=true;e.dead=true;score+=150*(boost>0?2:1);missionProg('daisy',1);
             particles(b.x+b.w/2,b.y+b.h/2,'#fff4b4',28);
             fx.push({x:b.x,y:b.y-14,vx:0,vy:-.9,life:46,color:'#ffde62',label:'+150'});
             shake=4;beep(670,.11);break;
@@ -481,10 +590,12 @@ function update(dt){
         ?(e.x+e.w>hero.x+9&&e.x<hero.x+hero.w+9&&e.y+e.h>hero.y-18&&e.y<hero.y+hero.h+24)
         :overlap(hero,e,e.type==='bug'?14:10);
       if(!touching)continue;
+      e.hit=true;
       if(e.type==='power'){
         e.dead=true;
-        if(e.kind==='magnet')magnet=60*8;else if(e.kind==='slow')slow=60*7;else{hammer=60*15;hammerCooldown=0}
-        setToast({magnet:'자석 8초!',slow:'슬로모션 7초!',hammer:'데이지 꽃 15초!'}[e.kind]);
+        if(e.kind==='magnet')magnet=60*8;else if(e.kind==='slow')slow=60*7;
+        else if(e.kind==='heart')hp=Math.min(3,hp+1);else{hammer=60*15;hammerCooldown=0}
+        setToast({magnet:'자석 8초!',slow:'슬로모션 7초!',hammer:'데이지 꽃 15초!',heart:'♥ 하트 1개 회복!'}[e.kind]);
         particles(e.x+16,e.y+16,'#bafaff',18);beep(920,.19);
       }else if(e.type==='chest'){
         e.dead=true;boost=60*7;inv=0;setToast('무적 돌진! 7초간 점수 2배',130);
@@ -492,6 +603,7 @@ function update(dt){
       }else if(e.type==='snack'||e.type==='gold'){
         e.dead=true;combo=comboTimer>0?Math.min(combo+1,5):1;comboTimer=130;
         score+=(e.type==='gold'?300:100)*combo*(boost>0?2:1);
+        if(e.type==='gold')missionProg('gold',1);missionProg('combo',combo,true);
         particles(e.x+13,e.y+12,e.type==='gold'?'#ffe16b':'#fff3c4',12);beep(e.type==='gold'?1000:850);
       }else if(boost>0&&e.type==='bug'){knockMonster(e)}
       else if(boost>0&&e.type==='sting'){e.dead=true;particles(e.x,e.y,'#ffe6a6',6)}
@@ -501,6 +613,7 @@ function update(dt){
         if(hp<=0){end();break}
       }
     }
+    if(state==='play')trackPasses();
     entities=entities.filter(e=>e.x+e.w>-50&&!e.dead);
     hud();
   }
@@ -903,7 +1016,7 @@ function platform(e){
   box(e.x,e.y,e.w,17,'#b98a60',9);box(e.x,e.y,e.w,9,'#79c88b',7);
 }
 function drawPower(e){
-  const colors={magnet:'#f36a78',slow:'#ad92f5',hammer:'#f5a650'},symbols={magnet:'U',slow:'◷',hammer:'🌼'};
+  const colors={magnet:'#f36a78',slow:'#ad92f5',hammer:'#f5a650',heart:'#ff5c7a'},symbols={magnet:'U',slow:'◷',hammer:'🌼',heart:'♥'};
   g.save();g.translate(e.x+16,e.y+16);g.shadowColor=colors[e.kind];g.shadowBlur=12;
   oval(0,0,15,15,colors[e.kind],'#fff',3);g.shadowBlur=0;
   g.fillStyle='#fff';g.font='bold 21px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(symbols[e.kind],0,1);
@@ -955,8 +1068,11 @@ function render(){
   if(comboTimer>0&&playing){box(127,76,108,24,'#fff9dd',12);fill('#795344');g.font='bold 13px system-ui';g.textAlign='start';g.fillText('COMBO ×'+combo,142,93)}
   if(playing){
     fill('#26384a');g.font='bold 12px system-ui';g.textAlign='start';
-    g.fillText('SPEED ×'+Math.pow(1.2,Math.floor(time/15)).toFixed(2)+' · '+Math.floor(time)+'s · '+Math.floor(travel*M_PER_PX)+'m',13,99);
-    box(12,110,100,8,'#ffffffaa',4);box(12,110,Math.min(100,(time%15)/15*100),8,'#edb267',4);
+    g.fillText('SPEED ×'+(speed/3.2).toFixed(2)+' · '+Math.floor(time)+'s · '+Math.floor(travel*M_PER_PX)+'m',13,99);
+    box(12,110,100,8,'#ffffffaa',4);box(12,110,Math.min(100,(speed-3.2)/3.8*100),8,'#edb267',4); // 최고 속도까지 남은 정도
+    if(mission){const t=missionLabel();g.font='bold 11px system-ui';const tw=g.measureText(t).width+18;
+      box(12,54,tw,20,mission.done?'#2f9e6acc':'#293b5dcc',10);fill('#fff');g.textAlign='start';g.fillText(t,21,68)}
+    if(tut)drawTut();
   }
   g.restore();
 }
@@ -1144,16 +1260,15 @@ const POLICY_HTML=()=>`<div class="policy">
   · 동의를 거부할 수 있으나, 거부 시 랭킹 등록 및 경품 지급이 불가합니다.</div>`;
 function showOver(isRecord){
   const r=lastRun;
+  // 다시 도전이 가장 먼저 보이게: 점수 → 다시 도전 → (펼치면) 랭킹 등록 → 랭킹 목록
+  const ms=r.mission?`<div class="mission ${r.mission.done?'ok':''}">🎯 ${esc(r.mission.text)} · ${r.mission.done?'성공! +'+MISSION_REWARD.toLocaleString()+'점':'실패'}</div>`:'';
   showPanel(`${isRecord?'<div class="newrec">🎉 NEW RECORD!</div>':''}<h1 style="font-size:clamp(30px,9vw,42px)">GAME OVER!</h1>
     <div class="score">${r.score.toLocaleString()}점</div>
     <div class="sub">🏁 ${r.distance.toLocaleString()}m · ⏱ ${r.duration}초 · 🏆 내 최고 ${best.toLocaleString()}점</div>
-    <button id="play" type="button">↻ 다시 도전</button>
-    <div class="rankbox">
-      <div class="rk-title">🏆 전체 랭킹 TOP ${CONFIG.RANK_SIZE}</div>
-      <div class="rankhead"><span class="r">순위</span><span class="n">닉네임</span><span class="t">번호</span><span class="s">점수</span></div>
-      <ol class="ranklist scroll" id="rankList"><li>불러오는 중…</li></ol>
-    </div>
-    <div class="rankbox" id="rankForm">
+    ${ms}
+    <button id="play" type="button" class="big">↻ 다시 도전</button>
+    <button id="openRank" type="button" class="secondary wide">🏆 랭킹 등록하기</button>
+    <div class="rankbox hidden" id="rankForm">
       <div class="rk-title">✍️ 정보 입력하고 랭킹 등록하기</div>
       <input type="text" id="nick" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="nickname">
       <input type="tel" id="phone" maxlength="13" placeholder="휴대폰 번호 (010-1234-5678)" inputmode="numeric" autocomplete="tel">
@@ -1163,16 +1278,23 @@ function showOver(isRecord){
       <button id="submitRank" type="button" class="small">랭킹 등록하기</button>
       <div class="msg" id="rankMsg"></div>
     </div>
+    <div class="rankbox">
+      <div class="rk-title">🏆 전체 랭킹 TOP ${CONFIG.RANK_SIZE}</div>
+      <div class="rankhead"><span class="r">순위</span><span class="n">닉네임</span><span class="t">번호</span><span class="s">점수</span></div>
+      <ol class="ranklist scroll short" id="rankList"><li>불러오는 중…</li></ol>
+    </div>
     <button id="homeBtn" class="secondary" type="button">🏠 처음으로</button>
     <button id="share" class="secondary" type="button">↗ 점수 공유</button>`);
   $('nick').value=store.get('dallyeo-nick','');
   $('phone').addEventListener('input',e=>{e.target.value=formatPhone(e.target.value)});
   $('play').onclick=e=>{e.preventDefault();start()};
+  $('openRank').onclick=()=>{const f=$('rankForm'),open=f.classList.toggle('hidden')===false;
+    $('openRank').textContent=open?'▲ 접기':'🏆 랭킹 등록하기';if(open&&!r.submitted){f.scrollIntoView({behavior:'smooth',block:'start'});if(!$('nick').value)$('nick').focus()}};
   $('homeBtn').onclick=()=>showReady();
   $('share').onclick=share;
   $('submitRank').onclick=submitRank;
-  if(r.submitted)markSubmitted(r.rankText);
-  if(r.score<=0)$('rankForm').classList.add('hidden');
+  if(r.submitted){markSubmitted(r.rankText);$('rankForm').classList.remove('hidden');$('openRank').classList.add('hidden')}
+  if(r.score<=0)$('openRank').classList.add('hidden');
   loadRankList();
 }
 async function share(){
@@ -1226,11 +1348,12 @@ async function submitRank(){
   if(nick.length<2||nick.length>10)return err('닉네임은 2~10자로 입력해 주세요.');
   if(!PHONE_RE.test(phone))return err('휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)');
   if(!agree)return err('랭킹 등록을 위해 개인정보 수집·이용에 동의해 주세요.');
+  if(!r.token)return err('이번 판의 기록 확인 정보를 받지 못했어요. 인터넷 연결을 확인하고 다음 판에 등록해 주세요.');
   store.set('dallyeo-nick',nick);
   btn.disabled=true;msg.className='msg';msg.textContent='등록 중…';
   try{
     const res=await api.submit({playerId,runId:r.runId,nickname:nick,score:r.score,distance:r.distance,duration:r.duration,
-      phone:formatPhone(phone),consent:true});
+      phone:formatPhone(phone),consent:true,startToken:r.token});
     if(!res||!res.ok)throw new Error(res&&res.error||'등록 실패');
     r.submitted=true;
     const rk=res.rank?` 현재 ${res.rank}위예요.`:'';
@@ -1253,6 +1376,12 @@ async function showRanking(back){
   if(res&&res.myRank&&$('myRank'))$('myRank').textContent='내 순위: '+res.myRank+'위 ('+Number(res.myBest).toLocaleString()+'점)';
 }
 const api={
+  // 판 시작 시 서버가 시작 시각을 기록하고 토큰을 줌 → 등록 때 실제 걸린 시간과 비교
+  async start(){
+    if(!CONFIG.RANKING_URL)return 'local';
+    try{const r=await fetch(CONFIG.RANKING_URL+'?action=start&pid='+encodeURIComponent(playerId));const j=await r.json();return (j&&j.ok&&j.token)||null}
+    catch(e){return null}
+  },
   async top(limit){
     if(!CONFIG.RANKING_URL)return localApi.top(limit);
     const r=await fetch(CONFIG.RANKING_URL+'?action=top&limit='+limit+'&pid='+encodeURIComponent(playerId));
