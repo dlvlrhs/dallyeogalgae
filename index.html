@@ -435,7 +435,6 @@ function spawnSet(){
   }
   if(time>7&&time-lastPowerAt>6&&Math.random()<.09){
     const kinds=[];if(magnet<=0)kinds.push('magnet');if(slow<=0)kinds.push('slow');if(hammer<=0)kinds.push('hammer');
-    if(hp<3&&time-lastHeartAt>25)kinds.push('heart','heart'); // 하트 회복: 다쳤을 때만, 25초에 최대 1번
     if(kinds.length){
       const kind=kinds[Math.floor(Math.random()*kinds.length)];
       if(kind==='heart')lastHeartAt=time;
